@@ -16,11 +16,14 @@ from colorama import init, Fore, Style
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
+from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn, TimeElapsedColumn
 from rich.layout import Layout
 from rich.live import Live
 from rich.align import Align
 from rich.text import Text
+from rich.rule import Rule
+from rich.console import Group
+from rich import box
 
 # Inicialização do Colorama
 init(autoreset=True)
@@ -36,42 +39,80 @@ if sys.platform == "win32":
 console = Console()
 
 # --- Configurações e Identidade ---
-BANNER = r"""
-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%%%%##%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*+%@@@@@@@@@@@@@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@@@@@@@@@@@@@+#@@@@@@%%@@@@@@@@@-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@%@@@@@@@@@@@@@@@@@@@@@+@@@@@@@@@@@@@@@@@@@*@@%#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@%@%@@%@@@@@@@@@@%##%%@@=#%%%%%%%%%@@@@@@@@@@#+@@@@@*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@
-@@@@@@@@@@@@@@@@%@@@@@@@@@@%%%%@%%%%@@@@@@@@@%@*:@@@@@@@%%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@#:@@@@@@@%@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#%@@%@
-@@@@@@@@@@@@@@@@@%@@@@@@@@@@#**+*#%@@@%%@@@@@@%%:%@@@@@@@@@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@@%@%@@@@@@@+:::=@@@@-*#%@@@%%%%*:%@@%@@@@@@@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@#@@@@@@@%#@@@@%%%@%@@%@@@#:-:...=@@=.:=##%@@@%%+-*@@@@@@@@@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@
-@@@@@@@@@@@@@@@@@%@@@%@#@@=::-=#@@#+@@*:*@@@%@#@@@@@@==@@@@@@@@*@@@@@@@@@@@@@@@@@@@@@%%%%%%%%%%%%%%%%#@@@@@@@@@@@@%@@@@@
-@@@@@@@@@@@@@@@@#@@@%%%%@@--:...:=#%+=:=@%***+#@@@@@@@@@#@@@@@@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@%%%@%@*@@@@@@@%.=-:::::::.*+****%@@@@@%%%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@
-@@@@@@@@@@@@@%@%@@*@@@@@@@+@-.--::::...#*--++#%%@%@@#@@@@@@%@@%###@@@@###%@@@@@@@@@@@@@@%######@@@%#####%@@@%#####%@@@@@
-@@@@@@@@@@@@@@%%@@+@@@@@@@--@*:.....+##***%=#%%%%%@@%@@@@@@%@@*...+@@=...#@@@@@@@@@@@@@+........@=.......:@-.......+@@@@
-@@@@@@@@@@@@@@%%@##@@@@@@@%:--+%@%***-....:#@%%%%%@@%@@@@@@@@@*....%+....#@@@@@@@@@@@@@+..=@%...@=..*@@..:@-..@@*..+@@@@
-@@@@@@@@@@@@@%@%@+%@%@@@@@@@+-:::-+=:=#%@%@@@@@%+%@@#@@@@@@@@@*..........#%:....#@@@@@@@@@@%-...@=..*@@..:@@@@@*:..+@@@@
-@@@@@@@@@@%#%@@%%%%@%@@@@@*%@%-:..+@%%%@#%@@@@@@@@%+%@%@@@@@@@*..=...:-..#%:.:%@@+....%@@%....*@@=..*@@..:@@@*...:%@@@@@
-@@@@@@@@@@@@%*+#*%@@%%@@@@@*:%@-.%@@@@@@@@%#@@@@@@@@@#+#@@@@@@*..+#..%-..#%:.-@@@%####@#:..:#@@@@=..*@@..:@=...-%@@@@@@@
-@@@@@@%*+=+*@@@%%@@@%%%@@@@@+:=%@@@%@@@@@@@%#%@@@@@@@%@@@@@@@@*..+@#%@-..#%:.-@@@@@@@@@+..:=====@=..-==..:@-..=====*@@@@
-#++=+*#%@@@@@@@%%%@@@@@@@@@@@-:==%@@%%%%@@@@%-@@@@@%@@@@@@@@@@*..+@@@@-..#%:.-@@@@@@@@@+........@%......:*@-.......+@@@@
-#@%@@@@@@%%%@@@@@@@@@@@@@@@@@@-:@@@@%%%@%@@@@@*@@%*+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-%%@@@@@@@@@@@@@@@@@@@%%@@@@@@@@+=@@%@@@@@@@@@@%+@@@@%++*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@%@@%@@@@@@@@@@@%%@@@@@@@%%@@@%.-@@@@@@@@@@@@@%%@@@@@%@@#=+%@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@%%%@@@@@@@@@@@@%%@@@*:#@@#*@@@@@@@@@@+%@@@@@@@%+@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@
-@@%@@@@@@@@@%@@@@@@@@@@@@@@@@%@@@-*@@@*+@@@@@@@@%@:*+#@@@@@*@%#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*@@@%=@@@@@@@@%::@%@*%@@@%@@+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@@@@@@*@@@@@@@:.:#@@@@@=@@@@%@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@
-@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@===.:*@@@@@@@%*@@@@##@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@%@@@@@@@@@@@@%=+*@@@@@@@@@@##@@@@*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@%*%@@@#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@%*%@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@@@@@@@@@@@@%@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@**@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-"""
+VERSION = "2.0"
+
+LOGO_LINES = [
+    "███╗   ███╗██████╗       ██████╗  ██████╗ ██████╗ ",
+    "████╗ ████║██╔══██╗      ╚════██╗██╔═████╗╚════██╗",
+    "██╔████╔██║██████╔╝█████╗ █████╔╝██║██╔██║ █████╔╝",
+    "██║╚██╔╝██║██╔══██╗╚════╝██╔═══╝ ████╔╝██║██╔═══╝ ",
+    "██║ ╚═╝ ██║██║  ██║      ███████╗╚██████╔╝███████╗",
+    "╚═╝     ╚═╝╚═╝  ╚═╝      ╚══════╝ ╚═════╝ ╚══════╝",
+]
+LOGO_GRADIENT = ["#ff4d4d", "#ff1a1a", "#e60000", "#c40000", "#9e0000", "#6e0000"]
+BANNER = "\n".join(LOGO_LINES)  # mantido por compatibilidade
+AUTHORS = ["xSync-202", "Gabriel-HRsouza"]
+
+
+def credits_text() -> Text:
+    """Linha de créditos: By: xSync-202  │  By: Gabriel-HRsouza"""
+    t = Text()
+    for i, author in enumerate(AUTHORS):
+        if i:
+            t.append("  │  ", style="#8b0000")
+        t.append("By: ", style="grey50")
+        t.append(author, style="bold #ff1a1a")
+    return t
+
+# Paleta de cores (preto e vermelho)
+C_RED = "#ff1a1a"
+C_DARK = "#8b0000"
+C_MUTED = "grey50"
+
+SEVERITY_STYLE = {
+    "Critical": "bold white on #b30000",
+    "High": "bold #ff1a1a",
+    "Medium": "bold #ff6a3d",
+    "Low": "grey70",
+    "Informational": "white",
+}
+STATUS_STYLE = {
+    "CONFIRMED": ("✖", "bold white on #b30000"),
+    "POTENTIAL": ("▲", "bold #ff4d4d"),
+    "INFORMATIONAL": ("●", "white"),
+    "INCONCLUSIVE": ("?", "grey62"),
+    "NOT DETECTED": ("✔", "grey58"),
+}
+MODULE_NAMES = {
+    1: "XSS Analyzer", 2: "TOCTOU Analyzer", 3: "HTTP Desync", 4: "Mass Assignment",
+    5: "Web Cache Security", 6: "Host Header", 7: "BOLA / IDOR", 8: "SSRF Auditor",
+}
+
+
+def show_banner():
+    """Exibe o logo MR-202 em degradê vermelho, adaptado à largura do terminal."""
+    console.print()
+    if console.size.width >= 56:
+        logo = Text(justify="left")
+        for line, color in zip(LOGO_LINES, LOGO_GRADIENT):
+            logo.append(line + "\n", style=f"bold {color}")
+        logo.rstrip()
+        console.print(Align.center(logo))
+    else:
+        console.print(Align.center(Text("▌ MR-202 ▐", style=f"bold white on {C_DARK}")))
+    console.print(Align.center(Text("WEB APPLICATION SECURITY AUDIT FRAMEWORK", style="bold white")))
+    meta = Text()
+    meta.append(f"v{VERSION}", style=f"bold {C_RED}")
+    meta.append("  │  ", style=C_DARK)
+    meta.append("8 modules", style=C_MUTED)
+    meta.append("  │  ", style=C_DARK)
+    meta.append(f"Python {sys.version.split()[0]}", style=C_MUTED)
+    meta.append("  │  ", style=C_DARK)
+    meta.append(datetime.now().strftime("%Y-%m-%d %H:%M"), style=C_MUTED)
+    console.print(Align.center(meta))
+    console.print(Align.center(credits_text()))
+    console.print(Rule(style=C_DARK))
+    console.print()
 
 # --- Módulos de Segurança ---
 
@@ -182,7 +223,7 @@ class XSSAnalyzer(SecurityModule):
                             except Exception:
                                 continue
 
-                # Analisa cabeçalhos essenciais contra injeção de scripts e clickjacking
+                
                 root_res = await client.get(self.target)
                 csp = root_res.headers.get("Content-Security-Policy", "")
                 x_frame = root_res.headers.get("X-Frame-Options", "")
@@ -594,9 +635,7 @@ class MR202Engine:
         self.authorized_targets = [
             "127.0.0.1",
             "localhost",
-            "testphp.vulnweb.com",
-            "wizyquest.vercel.app",
-            "wizyquest.onrender.com"
+            "testphp.vulnweb.com"
         ]
         self.history = []
         self.stats = {"Critical": 0, "High": 0, "Medium": 0, "Low": 0, "Informational": 0}
@@ -611,14 +650,14 @@ class MR202Engine:
 
     async def run_audit(self, modules_to_run: List[int]):
         if not self.target:
-            console.print("[bold red]ERROR: No target provided! Please set a target first.[/bold red]")
+            console.print(f"[bold white on {C_DARK}] ERROR [/] [bold {C_RED}]No target provided! Please set a target first.[/]")
             return
 
         if not self.target.startswith(("http://", "https://")):
             self.target = f"http://{self.target}"
 
         if not self.is_authorized(self.target):
-            console.print(f"[bold red]ERROR: Target '{self.target}' is not authorized! Allowed: {', '.join(self.authorized_targets)}[/bold red]")
+            console.print(f"[bold white on {C_DARK}] ERROR [/] [bold {C_RED}]Target '{self.target}' is not authorized![/] [{C_MUTED}]Allowed: {', '.join(self.authorized_targets)}[/]")
             return
 
         modules_map = {
@@ -627,22 +666,29 @@ class MR202Engine:
         }
 
         all_results = []
+        console.print(Rule(f"[bold white] SCANNING [/][bold {C_RED}]{self.target}[/]", style=C_DARK))
         with Progress(
-            SpinnerColumn(),
+            SpinnerColumn(spinner_name="dots12", style=f"bold {C_RED}"),
             TextColumn("[progress.description]{task.description}"),
-            BarColumn(),
-            TaskProgressColumn(),
+            BarColumn(bar_width=30, style="grey19", complete_style=C_RED, finished_style=f"bold {C_RED}"),
+            TaskProgressColumn(style=f"bold {C_RED}"),
+            TimeElapsedColumn(),
             console=console
         ) as progress:
             for mod_id in modules_to_run:
                 if mod_id not in modules_map:
                     continue
-                task_id = progress.add_task(description=f"Running Module {mod_id:02d}...", total=100)
+                name = MODULE_NAMES.get(mod_id, "Module")
+                task_id = progress.add_task(
+                    description=f"[{C_DARK}][[/][bold {C_RED}]{mod_id:02d}[/][{C_DARK}]][/] [white]{name:<20}[/]",
+                    total=100
+                )
                 mod_class = modules_map[mod_id]
                 mod_instance = mod_class(self.target)
                 res = await mod_instance.run()
                 all_results.extend(res)
                 progress.update(task_id, completed=100)
+        console.print()
 
         self.history.append({"target": self.target, "results": all_results})
         self.stats = {"Critical": 0, "High": 0, "Medium": 0, "Low": 0, "Informational": 0}
@@ -657,122 +703,261 @@ class MR202Engine:
         self.display_results(all_results)
         ReportManager.save_to_file(self.target, all_results, "mr202_report.json")
 
-    def display_results(self, results: List[Dict[str, Any]]):
-        table = Table(title=f"Audit Summary - {self.target}", show_lines=True)
-        table.add_column("Module", style="cyan", no_wrap=True)
-        table.add_column("Status", style="bold", no_wrap=True)
-        table.add_column("Severity", style="magenta", no_wrap=True)
-        table.add_column("Route / Endpoint", style="yellow")
+    @staticmethod
+    def _status_text(status: str) -> Text:
+        icon, style = STATUS_STYLE.get(status, ("•", "white"))
+        return Text(f" {icon} {status} ", style=style)
 
-        for r in results:
-            status_color = "green" if r["status"] == "NOT DETECTED" else "red" if r["status"] == "CONFIRMED" else "yellow" if r["status"] == "POTENTIAL" else "cyan"
+    @staticmethod
+    def _severity_text(severity: str) -> Text:
+        return Text(f" {severity} ", style=SEVERITY_STYLE.get(severity, "white"))
+
+    def display_results(self, results: List[Dict[str, Any]]):
+        table = Table(
+            title=f"[bold white]AUDIT SUMMARY[/] [{C_DARK}]»[/] [bold {C_RED}]{self.target}[/]",
+            box=box.HEAVY_HEAD,
+            border_style=C_DARK,
+            header_style=f"bold white on {C_DARK}",
+            show_lines=True,
+            expand=True,
+        )
+        table.add_column("#", style=f"bold {C_RED}", justify="right", no_wrap=True)
+        table.add_column("Module", style="bold white", no_wrap=True)
+        table.add_column("Status", no_wrap=True)
+        table.add_column("Severity", no_wrap=True)
+        table.add_column("Route / Endpoint", style="grey70", overflow="fold")
+
+        for i, r in enumerate(results, 1):
             table.add_row(
+                f"{i:02d}",
                 r["module"],
-                f"[{status_color}]{r['status']}[/{status_color}]",
-                r["severity"],
+                self._status_text(r["status"]),
+                self._severity_text(r["severity"]),
                 r.get("route", self.target)
             )
         console.print(table)
+        console.print(Align.center(self._stats_bar()))
 
         # Exibição detalhada de cada achado para o usuário acessar a rota e corrigir
         findings = [r for r in results if r["status"] in ("CONFIRMED", "POTENTIAL", "INFORMATIONAL")]
         if findings:
-            console.print("\n" + "=" * 80)
-            console.print(f"[bold red][!] DETALHES DAS FALHAS IDENTIFICADAS ({len(findings)}) - ONDE E COMO ARRUMAR:[/bold red]")
-            console.print("=" * 80)
+            console.print()
+            console.print(Rule(
+                f"[bold white on {C_DARK}] ! [/] [bold {C_RED}]DETALHES DAS FALHAS IDENTIFICADAS ({len(findings)})[/] [white]— ONDE E COMO ARRUMAR[/]",
+                style=C_DARK
+            ))
             for i, f in enumerate(findings, 1):
-                sev_color = "red" if f["severity"] in ("Critical", "High") else "yellow" if f["severity"] == "Medium" else "cyan"
-                console.print(f"\n[bold white]#{i} [{sev_color}]{f['module']}[/{sev_color}] | Status: [{sev_color}]{f['status']}[/{sev_color}] | Gravidade: [{sev_color}]{f['severity']}[/{sev_color}][/bold white]")
-                console.print(f"  [bold yellow][*] ROTA / ENDPOINT:[/bold yellow] [bold underline white]{f.get('route', self.target)}[/bold underline white]")
-                console.print(f"  [bold red][-] O QUE ENCONTROU:[/bold red] {f['evidence']}")
-                console.print(f"  [bold green][+] COMO ARRUMAR:[/bold green] {f['recommendation']}")
-            console.print("\n" + "=" * 80 + "\n")
+                sev = f["severity"]
+                border = C_RED if sev in ("Critical", "High") else "#ff6a3d" if sev == "Medium" else "grey42"
+                body = Table.grid(padding=(0, 1))
+                body.add_column(style="bold", no_wrap=True)
+                body.add_column(overflow="fold")
+                body.add_row(Text("ROTA", style=f"bold {C_RED}"), Text(str(f.get("route", self.target)), style="bold underline white"))
+                body.add_row(Text("ACHADO", style=f"bold {C_RED}"), Text(str(f["evidence"]), style="grey85"))
+                body.add_row(Text("CORREÇÃO", style="bold white"), Text(str(f["recommendation"]), style="grey70"))
+                title = Text.assemble(
+                    (f" #{i:02d} ", f"bold white on {C_DARK}"), " ",
+                    (f["module"], "bold white"), " ",
+                    self._status_text(f["status"]), " ",
+                    self._severity_text(sev),
+                )
+                console.print(Panel(body, title=title, title_align="left", border_style=border, box=box.ROUNDED, padding=(0, 1)))
+            console.print()
         else:
-            console.print("\n[bold green][+] Nenhuma vulnerabilidade detectada nas rotas analisadas.[/bold green]\n")
+            console.print(f"\n[bold white on {C_DARK}] ✔ [/] [bold white]Nenhuma vulnerabilidade detectada nas rotas analisadas.[/]\n")
+
+    def _stats_bar(self) -> Text:
+        labels = [("Critical", "CRIT"), ("High", "HIGH"), ("Medium", "MED"), ("Low", "LOW"), ("Informational", "INFO")]
+        bar = Text()
+        for idx, (key, label) in enumerate(labels):
+            if idx:
+                bar.append("  ")
+            bar.append(f" {label} ", style=SEVERITY_STYLE[key] if key != "Critical" else "bold white on #b30000")
+            bar.append(f" {self.stats[key]}", style="bold white")
+        return bar
 
     def show_main_panel(self, mode: str):
-        status_text = (
-            f"SYSTEM STATUS: [green]READY[/green] | MODE: [cyan]{mode.upper()}[/cyan]\n"
-            f"TARGET: [yellow]{self.target or 'NONE'}[/yellow] | MODULES: 08 | ENGINE: PYTHON | STATUS: WAITING"
-        )
+        status = Table.grid(padding=(0, 2))
+        status.add_column(style=f"bold {C_RED}", no_wrap=True)
+        status.add_column(style="white")
+        status.add_row("STATUS", Text.assemble(("● ", f"bold {C_RED}"), ("READY" if self.target else "WAITING TARGET", "bold white")))
+        status.add_row("MODE", mode.upper())
+        status.add_row("TARGET", Text(self.target, style="bold underline white") if self.target
+                       else Text("NÃO DEFINIDO — use a opção 1", style=f"bold {C_RED}"))
+        status.add_row("ENGINE", f"Python {sys.version.split()[0]}")
+        status.add_row("CREDITS", credits_text())
 
-        modules_grid = (
-            " [1] XSS ANALYZER       [2] TOCTOU ANALYZER     [3] HTTP DESYNC\n"
-            " [4] MASS ASSIGN        [5] WEB CACHE SEC       [6] HOST HEADER\n"
-            " [7] BOLA / IDOR        [8] SSRF AUDITOR"
-        )
+        modules = Table.grid(padding=(0, 3))
+        for _ in range(3):
+            modules.add_column(no_wrap=True)
+        cells = [Text.assemble((f"[{i}]", f"bold {C_RED}"), " ", (MODULE_NAMES[i].upper(), "white")) for i in range(1, 9)]
+        cells.append(Text(""))
+        for row in range(0, 9, 3):
+            modules.add_row(*cells[row:row + 3])
 
-        stats_text = (
-            f"Critical: {self.stats['Critical']} | "
-            f"High: {self.stats['High']} | "
-            f"Medium: {self.stats['Medium']} | "
-            f"Low: {self.stats['Low']} | "
-            f"Info: {self.stats['Informational']}"
+        body = Group(
+            status,
+            Text(""),
+            Rule("[bold white]SECURITY MODULES[/]", style=C_DARK, align="left"),
+            modules,
+            Text(""),
+            Rule("[bold white]LAST RESULTS[/]", style=C_DARK, align="left"),
+            self._stats_bar(),
         )
-
         panel = Panel(
-            Text(f"{status_text}\n\nSECURITY MODULES\n{modules_grid}\n\nRESULTS\n{stats_text}", style="white"),
-            title="[bold red]MR-202[/bold red]",
-            border_style="cyan",
+            body,
+            title=f"[bold white on {C_DARK}] MR-202 [/][bold {C_RED}] CONTROL PANEL [/]",
+            subtitle=f"[{C_MUTED}]v{VERSION} · authorized testing only[/]",
+            border_style=C_RED,
+            box=box.HEAVY,
+            padding=(1, 2),
             expand=False
         )
         console.print(Align.center(panel))
 
     def export_results(self, filename: str = "mr202_report.json"):
         if not self.history:
-            console.print("[yellow]Nenhum histórico disponível para exportação.[/yellow]")
+            console.print(f"[{C_MUTED}]Nenhum histórico disponível para exportação.[/]")
             return
         last_session = self.history[-1]
         success = ReportManager.save_to_file(last_session["target"], last_session["results"], filename)
         if success:
-            console.print(f"[green]Relatório exportado com sucesso para {filename}[/green]")
+            console.print(f"[bold white on {C_DARK}] ✔ [/] [white]Relatório exportado para[/] [bold {C_RED}]{filename}[/]")
 
 
 # --- Interface e Loop Principal ---
 
+def prompt_target(engine: "MR202Engine") -> bool:
+    """Pede ao usuário a URL do alvo. Retorna True se um alvo foi definido."""
+    console.print(f"\n[bold white on {C_DARK}] TARGET [/] [white]Digite o site que deseja auditar[/] [{C_MUTED}](ex: https://exemplo.com ou 127.0.0.1)[/]")
+    target_input = console.input(f"[bold {C_RED}]target[/] [bold {C_RED}]❯[/] ").strip()
+    if not target_input:
+        console.print(f"[{C_MUTED}]Nenhum alvo informado.[/]")
+        return False
+    if not target_input.startswith(("http://", "https://")):
+        target_input = f"http://{target_input}"
+    if not engine.is_authorized(target_input):
+        console.print(f"[#ff6a3d]O alvo '{target_input}' não está na lista de autorizados.[/]")
+        confirm = console.input(f"[white]Você tem autorização para testar '{target_input}'? (S/n):[/] ").strip().lower()
+        if confirm not in ("", "y", "s", "sim", "yes"):
+            console.print(f"[{C_RED}]Alvo não autorizado. Nada foi alterado.[/]")
+            return False
+        parsed_host = urlparse(target_input).netloc.split(':')[0]
+        if parsed_host and parsed_host not in engine.authorized_targets:
+            engine.authorized_targets.append(parsed_host)
+    engine.target = target_input
+    console.print(f"[bold white on {C_DARK}] ✔ [/] [white]Alvo definido:[/] [bold {C_RED}]{target_input}[/]")
+    return True
+
+
+async def loading_screen(duration: float = 5.0):
+    """Tela de carregamento exibida ao iniciar a ferramenta."""
+    steps = [
+        "Inicializando núcleo MR-202",
+        "Verificando dependências (httpx, rich)",
+        "Configurando cliente HTTP assíncrono",
+    ] + [f"Carregando módulo [{i:02d}] {MODULE_NAMES[i]}" for i in range(1, 9)] + [
+        "Carregando lista de alvos autorizados",
+        "Preparando gerador de relatórios",
+    ]
+    delay = duration / len(steps)
+
+    logo = Text(justify="left")
+    if console.size.width >= 56:
+        for line, color in zip(LOGO_LINES, LOGO_GRADIENT):
+            logo.append(line + "\n", style=f"bold {color}")
+        logo.rstrip()
+    else:
+        logo.append("▌ MR-202 ▐", style=f"bold white on {C_DARK}")
+
+    progress = Progress(
+        SpinnerColumn(spinner_name="dots12", style=f"bold {C_RED}"),
+        TextColumn("{task.description}"),
+        BarColumn(bar_width=None, style="grey19", complete_style=C_RED, finished_style=f"bold {C_RED}"),
+        TaskProgressColumn(style=f"bold {C_RED}"),
+        expand=True,
+    )
+    task = progress.add_task("", total=len(steps))
+    done: List[str] = []
+
+    def render():
+        log = Table.grid(padding=(0, 1))
+        log.add_column(no_wrap=True)
+        log.add_column(overflow="ellipsis", no_wrap=True)
+        for item in done[-6:]:
+            log.add_row(Text("[✔]", style=f"bold {C_RED}"), Text(item, style="grey70"))
+        box_panel = Panel(
+            Group(progress, Text(""), log),
+            title=f"[bold white on {C_DARK}] BOOT [/][bold {C_RED}] LOADING MR-202 [/]",
+            subtitle=f"[{C_MUTED}]v{VERSION}[/]",
+            border_style=C_RED,
+            box=box.HEAVY,
+            padding=(1, 2),
+            width=min(76, console.size.width),
+        )
+        return Group(
+            Text(""),
+            Align.center(logo),
+            Align.center(Text("WEB APPLICATION SECURITY AUDIT FRAMEWORK", style="bold white")),
+            Align.center(credits_text()),
+            Text(""),
+            Align.center(box_panel),
+        )
+
+    console.clear()
+    with Live(render(), console=console, refresh_per_second=20, transient=True) as live:
+        for step in steps:
+            progress.update(task, description=f"[white]{step}...[/]")
+            live.update(render())
+            await asyncio.sleep(delay)
+            progress.advance(task)
+            done.append(step)
+            live.update(render())
+        progress.update(task, description=f"[bold white]SISTEMA PRONTO[/]")
+        live.update(render())
+        await asyncio.sleep(0.4)
+
+
 async def interactive_mode(allow_all: bool = False):
-    engine = MR202Engine(target="https://wizyquest.vercel.app/", allow_all=allow_all)
+    engine = MR202Engine(target=None, allow_all=allow_all)
+    await loading_screen(5.0)
+    console.clear()
+    show_banner()
+    engine.show_main_panel("Interactive")
+    try:
+        prompt_target(engine)
+    except (KeyboardInterrupt, EOFError):
+        console.print(f"\n[{C_RED}]Exiting MR-202...[/]")
+        return
     first_run = True
     while True:
         if first_run:
-            console.clear()
-            print(BANNER)
             first_run = False
         engine.show_main_panel("Interactive")
 
-        console.print(
-            "\n[bold cyan][1][/bold cyan] Set Target  "
-            "[bold cyan][2][/bold cyan] Run All Modules  "
-            "[bold cyan][3][/bold cyan] Select Modules  "
-            "[bold cyan][4][/bold cyan] View History  "
-            "[bold cyan][5][/bold cyan] Export JSON  "
-            "[bold red][0][/bold red] Exit"
-        )
+        menu = Text()
+        for key, label in [("1", "Set Target"), ("2", "Run All"), ("3", "Select Modules"), ("4", "History"), ("5", "Export JSON"), ("0", "Exit")]:
+            menu.append(f" {key} ", style=f"bold white on {C_DARK}" if key != "0" else "bold white on #3a0000")
+            menu.append(f" {label}   ", style="white" if key != "0" else C_MUTED)
+        console.print()
+        console.print(Align.center(menu))
         try:
-            choice = input("\nMR-202 > ").strip()
+            choice = console.input(f"\n[bold {C_RED}]mr202[/][{C_MUTED}]@[/][white]audit[/] [bold {C_RED}]❯[/] ").strip()
         except (KeyboardInterrupt, EOFError):
-            console.print("\n[yellow]Exiting MR-202...[/yellow]")
+            console.print(f"\n[{C_RED}]Exiting MR-202...[/]")
             break
 
         try:
             if choice == "1":
-                target_input = input("Enter Target URL (e.g., https://wizyquest.vercel.app or http://127.0.0.1): ").strip()
-                if target_input:
-                    if not target_input.startswith(("http://", "https://")):
-                        target_input = f"http://{target_input}"
-                    engine.target = target_input
-                    if not engine.is_authorized(target_input):
-                        console.print(f"[yellow]Target '{target_input}' is not in the default authorized whitelist.[/yellow]")
-                        confirm = input(f"Do you want to authorize '{target_input}'? (Y/n): ").strip().lower()
-                        if confirm in ("", "y", "s", "sim", "yes"):
-                            parsed_host = urlparse(target_input).netloc.split(':')[0]
-                            if parsed_host and parsed_host not in engine.authorized_targets:
-                                engine.authorized_targets.append(parsed_host)
-                            console.print(f"[green]Host '{parsed_host or target_input}' is now authorized![/green]")
+                prompt_target(engine)
             elif choice == "2":
+                if not engine.target and not prompt_target(engine):
+                    continue
                 await engine.run_audit(list(range(1, 9)))
                 input("\nPress Enter to return...")
             elif choice == "3":
+                if not engine.target and not prompt_target(engine):
+                    continue
                 mods = input("Enter module IDs separated by comma (1-8): ").strip()
                 try:
                     mod_list = [int(x.strip()) for x in mods.split(",") if x.strip()]
@@ -787,16 +972,16 @@ async def interactive_mode(allow_all: bool = False):
                 if engine.history:
                     console.print_json(json.dumps(engine.history, indent=4))
                 else:
-                    console.print("[yellow]No audit history yet. Run an audit first.[/yellow]")
+                    console.print("[grey50]No audit history yet. Run an audit first.[/]")
                 input("\nPress Enter to return...")
             elif choice == "5":
                 engine.export_results()
                 input("\nPress Enter to return...")
             elif choice == "0":
-                console.print("[yellow]Exiting MR-202...[/yellow]")
+                console.print(f"[{C_RED}]Exiting MR-202...[/]")
                 break
         except (KeyboardInterrupt, EOFError):
-            console.print("\n[yellow]Operation cancelled by user.[/yellow]")
+            console.print("\n[#ff1a1a]Operation cancelled by user.[/]")
 
 
 async def main():
@@ -809,27 +994,27 @@ async def main():
     args = parser.parse_args()
 
     if args.lab or args.mode == "lab":
-        print(BANNER)
-        console.print("[bold cyan]LAB MODE ACTIVE[/bold cyan] - Simulating local vulnerabilities...")
+        show_banner()
+        console.print(f"[bold white on {C_DARK}] LAB MODE [/] [{C_RED}]Simulating local vulnerabilities...[/]")
         engine = MR202Engine(target="http://127.0.0.1", allow_all=args.allow_all)
         await engine.run_audit(list(range(1, 9)))
         engine.export_results(args.output)
-        console.print("[green]Lab simulation complete. Results saved.[/green]")
+        console.print("[bold white]Lab simulation complete. Results saved.[/]")
     elif args.mode == "audit":
         if not args.target:
             console.print("[bold red]ERROR: --target is required in audit mode![/bold red]")
             sys.exit(1)
-        print(BANNER)
+        show_banner()
         engine = MR202Engine(target=args.target, allow_all=args.allow_all)
         await engine.run_audit(list(range(1, 9)))
         engine.export_results(args.output)
     elif args.mode == "report":
         if os.path.exists(args.output):
-            console.print(f"[cyan]Exibindo relatório salvo de {args.output}:[/cyan]")
+            console.print(f"[#ff1a1a]Exibindo relatório salvo de {args.output}:[/]")
             with open(args.output, "r", encoding="utf-8") as f:
                 console.print_json(f.read())
         else:
-            console.print(f"[yellow]Arquivo de relatório '{args.output}' não encontrado. Execute uma auditoria primeiro.[/yellow]")
+            console.print(f"[grey50]Arquivo de relatório '{args.output}' não encontrado. Execute uma auditoria primeiro.[/]")
     else:
         await interactive_mode(allow_all=args.allow_all)
 
